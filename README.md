@@ -281,3 +281,11 @@ The 2007-SDK channels share one SDK build, so each address is the same code in a
 ## Debugging
 
 Set `HOOKS=POLL,SAMPLE,...` in the environment to plant only the listed hooks.
+
+
+---
+
+## Contact
+
+- Email: quatricsoftware@gmail.com
+- Discord: https://discord.gg/GDsUqK498S
