@@ -51,19 +51,19 @@ typedef s32 (*fn1_t)(u32);
 typedef s32 (*fn2_t)(u32, u32);
 typedef s32 (*fn3_t)(u32, u32, u32);
 typedef s32 (*fn5_t)(u32, u32, u32, u32, u32);
-#define CALL1(a, x) (((fn1_t)(a))((u32)(x)))
-#define CALL2(a, x, y) (((fn2_t)(a))((u32)(x), (u32)(y)))
+#define CALL1(a, x)       (((fn1_t)(a))((u32)(x)))
+#define CALL2(a, x, y)    (((fn2_t)(a))((u32)(x), (u32)(y)))
 #define CALL3(a, x, y, z) (((fn3_t)(a))((u32)(x), (u32)(y), (u32)(z)))
 
-#define W(a) (*(volatile u32 *)(a))
-#define TB_HZ 60750000u                     /* timebase ticks per second */
-#define SD_BUSY_READ -37                    /* FA SD driver: another request in flight */
-#define SD_BUSY_INFO -39
+#define W(a)              (*(volatile u32 *)(a))
+#define TB_HZ             60750000u /* timebase ticks per second */
+#define SD_BUSY_READ      -37       /* FA SD driver: another request in flight */
+#define SD_BUSY_INFO      -39
 
 static u32 tb(void)
 {
     u32 t;
-    __asm__ volatile ("mftb %0" : "=r"(t));
+    __asm__ volatile("mftb %0" : "=r"(t));
     return t;
 }
 
@@ -71,8 +71,7 @@ static u32 tb(void)
 static int sd_retry(u32 t0)
 {
     u32 t = tb();
-    if (t - t0 > 2 * TB_HZ)
-        return 0;
+    if (t - t0 > 2 * TB_HZ) return 0;
     while (W(FA_SD_BUSY) && tb() - t < TB_HZ / 10)
         ;
     while (tb() - t < TB_HZ / 500)
@@ -102,11 +101,10 @@ static s32 sd_info(u32 disk, u32 info)
 
 static s32 drv_init(u32 disk)
 {
-    if (!disk)
-        return -20;
+    if (!disk) return -20;
 #ifdef FA_SD_INIT
     if (W(FA_SD_STATE) & 1)
-        W(FA_SD_STATE + 12) = disk;             /* the drive the driver reports to */
+        W(FA_SD_STATE + 12) = disk; /* the drive the driver reports to */
     else if (CALL1(FA_SD_INIT, disk))
         return -20;
 #endif
@@ -115,21 +113,26 @@ static s32 drv_init(u32 disk)
     return 0;
 }
 
-static s32 drv_ok(u32 disk) { return 0; }
+static s32 drv_ok(u32 disk)
+{
+    return 0;
+}
 
-static s32 drv_format(u32 disk, u32 param) { return -20; }
+static s32 drv_format(u32 disk, u32 param)
+{
+    return -20;
+}
 
 static s32 drv_write(u32 disk, u32 buf, u32 block, u32 n, u32 *done)
 {
-    if (done)
-        *done = 0;
+    if (done) *done = 0;
     return -20;
 }
 
 /* PDM driver: init, finalize, mount, unmount, format, read, write, disk info */
 static const fn_t sd_ops[8] = {
-    (fn_t)drv_init, (fn_t)drv_ok, (fn_t)FA_SD_MOUNT, (fn_t)drv_ok,
-    (fn_t)drv_format, (fn_t)sd_read, (fn_t)drv_write, (fn_t)sd_info,
+    (fn_t)drv_init,   (fn_t)drv_ok,  (fn_t)FA_SD_MOUNT, (fn_t)drv_ok,
+    (fn_t)drv_format, (fn_t)sd_read, (fn_t)drv_write,   (fn_t)sd_info,
 };
 
 static s32 drv_tbl_init(u32 *drv, u32 arg)
@@ -140,11 +143,11 @@ static s32 drv_tbl_init(u32 *drv, u32 arg)
 }
 
 #ifdef CDB_ANY
-#define SCAN_ID ((volatile u32 *)(STATE + 0x100))   /* folder ID: high, low (no kbd.c here) */
-#define VF_ATTR_DIR 0x10
-#define VF_INFO_ATTR 556                            /* VF file search info: attributes */
-#define VF_INFO_SNAME 557                           /* 8.3 name */
-#define VF_INFO_LNAME 570                           /* long name (empty: none) */
+#define SCAN_ID       ((volatile u32 *)(STATE + 0x100)) /* folder ID: high, low (no kbd.c here) */
+#define VF_ATTR_DIR   0x10
+#define VF_INFO_ATTR  556 /* VF file search info: attributes */
+#define VF_INFO_SNAME 557 /* 8.3 name */
+#define VF_INFO_LNAME 570 /* long name (empty: none) */
 typedef s32 (*search_t)(void *, const char *, u32);
 typedef s32 (*next_t)(void *);
 
@@ -161,8 +164,7 @@ static int hex8(const char *s, u32 *v)
         else
             return 0;
     }
-    if (s[8])
-        return 0;
+    if (s[8]) return 0;
     *v = x;
     return 1;
 }
@@ -216,12 +218,10 @@ static void pick_folder(void)
 
     p = put(pat, "SD:/private/wii/title/HAEA/");
     put(p, "*");
-    if (!pick_dir(pat, own_hi, 1, &hi))
-        return;
+    if (!pick_dir(pat, own_hi, 1, &hi)) return;
     p = put_hex8(p, hi);
     put(p, "/*");
-    if (!pick_dir(pat, own_lo, hi == own_hi, &lo))
-        return;
+    if (!pick_dir(pat, own_lo, hi == own_hi, &lo)) return;
     SCAN_ID[0] = hi;
     SCAN_ID[1] = lo;
 }
@@ -234,48 +234,40 @@ void cdbsd_mount(void)
     s32 idx = -1;
 
 #ifdef CDB_ANY
-    SCAN_ID[0] = W(CDB_WIIID);                      /* this console's folder unless picked */
+    SCAN_ID[0] = W(CDB_WIIID); /* this console's folder unless picked */
     SCAN_ID[1] = W(CDB_WIIID + 4);
 #endif
-    W(CDB_SD + 4) = 0;                              /* "SD is mounted to CDB" */
+    W(CDB_SD + 4) = 0; /* "SD is mounted to CDB" */
 #ifdef FA_SD_INIT
-    W(FA_SD_STATE + 12) = 0;                        /* the old drive goes */
+    W(FA_SD_STATE + 12) = 0; /* the old drive goes */
 #endif
-    if (CALL1(VF_LOOKUP, name) != -1)
-        CALL1(VF_UNMOUNT, name);                    /* unmount and detach */
+    if (CALL1(VF_LOOKUP, name) != -1) CALL1(VF_UNMOUNT, name); /* unmount and detach */
 #ifdef FA_SD_INIT
-    if ((W(FA_SD_STATE) & 1) && W(FA_SD_STATE + 16) == 0)
-        return;                                     /* driver up, no card */
+    if ((W(FA_SD_STATE) & 1) && W(FA_SD_STATE + 16) == 0) return; /* driver up, no card */
 #else
-    if ((W(FA_SD_STATE) & 1) == 0 || W(FA_SD_STATE + 16) == 0)
-        return;                                     /* driver not up / no card */
+    if ((W(FA_SD_STATE) & 1) == 0 || W(FA_SD_STATE + 16) == 0) return; /* driver not up / no card */
 #endif
 
     lock = W(VF_LOCK_ON);
-    if (lock)
-        CALL1(FN_OSLOCKMUTEX, VF_MUTEX);
+    if (lock) CALL1(FN_OSLOCKMUTEX, VF_MUTEX);
     t0 = W(VF_DISK_TMPL);
     t1 = W(VF_DISK_TMPL + 4);
     W(VF_DISK_TMPL) = (u32)drv_tbl_init;
     W(VF_DISK_TMPL + 4) = 0;
-    if (CALL3(VF_ATTACH, &idx, 0, 0))
-        idx = -1;
+    if (CALL3(VF_ATTACH, &idx, 0, 0)) idx = -1;
     W(VF_DISK_TMPL) = t0;
     W(VF_DISK_TMPL + 4) = t1;
     if (idx != -1) {
         CALL2(VF_SETNAME, name, idx & 0xFF);
-        vol = CALL1(VF_VOLUME, idx);                /* drive + 4; the device is at drive + 0 */
+        vol = CALL1(VF_VOLUME, idx); /* drive + 4; the device is at drive + 0 */
         if (vol) {
-            W(W(vol - 4) + 8) = 3;                  /* device type: SD (no backing file) */
-            if (CALL3(VF_MOUNT, idx, "", 0) == 0)
-                W(CDB_SD + 4) = 1;
+            W(W(vol - 4) + 8) = 3; /* device type: SD (no backing file) */
+            if (CALL3(VF_MOUNT, idx, "", 0) == 0) W(CDB_SD + 4) = 1;
         }
     }
-    if (lock)
-        CALL1(FN_OSUNLOCKMUTEX, VF_MUTEX);
+    if (lock) CALL1(FN_OSUNLOCKMUTEX, VF_MUTEX);
 #ifdef CDB_ANY
-    if (W(CDB_SD + 4))
-        pick_folder();
+    if (W(CDB_SD + 4)) pick_folder();
 #endif
     if (idx != -1 && !W(CDB_SD + 4)) {
 #ifdef FA_SD_INIT

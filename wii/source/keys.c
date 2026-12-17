@@ -8,7 +8,10 @@
 #include "runtimeiospatch.h"
 #include "sdbin.h"
 
-static uint32_t be32(const u8 *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
+static uint32_t be32(const u8 *p)
+{
+    return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
+}
 
 bool sd_keys_get(sd_keys_t *k, char *why, int wn)
 {
@@ -25,8 +28,7 @@ bool sd_keys_get(sd_keys_t *k, char *why, int wn)
     memset(otp, 0, sizeof(otp));
     u8 *cert = memalign(32, 0x200);
     bool ok = cert && ES_GetDeviceCert(cert) >= 0;
-    if (ok)
-        memcpy(k->device_cert, cert, sizeof(k->device_cert));
+    if (ok) memcpy(k->device_cert, cert, sizeof(k->device_cert));
     free(cert);
     if (!ok) {
         memset(k, 0, sizeof(*k));

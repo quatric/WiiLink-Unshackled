@@ -38,12 +38,12 @@ typedef unsigned char u8;
 #define SI_SR     (0xCD006438u)
 
 struct st {
-    u32 probe_tb;   /* last SIGetType */
-    u32 busy_tb;    /* when si:: was first seen busy (0 = idle) */
-    u8 norep;       /* consecutive frames with NOREP on port 1 */
-    u8 ours;        /* the last KPAD sample on channel 0 was ours */
+    u32 probe_tb; /* last SIGetType */
+    u32 busy_tb;  /* when si:: was first seen busy (0 = idle) */
+    u8 norep;     /* consecutive frames with NOREP on port 1 */
+    u8 ours;      /* the last KPAD sample on channel 0 was ours */
     u8 pad[2];
-    u32 prev_btn;   /* Classic Controller buttons of the previous frame's sample */
+    u32 prev_btn; /* Classic Controller buttons of the previous frame's sample */
 };
 #define ST ((volatile struct st *)STATE)
 
@@ -66,8 +66,7 @@ static inline int gc_in(u32 *h, u32 *l)
     }
 #endif
     u32 v = R32(SI_IN0H);
-    if ((v & 0x80000000u) || !(v & 0x00800000u))
-        return 0;
+    if ((v & 0x80000000u) || !(v & 0x00800000u)) return 0;
     *h = v;
     *l = R32(SI_IN0L);
     return 1;
@@ -81,8 +80,7 @@ void gc_poll(u32 chan)
     int confirmed;
     s32 busy;
 
-    if (chan)
-        return;
+    if (chan) return;
 
     /* probe until a standard pad answers, at most every 0.25 s
      * (probing every frame collides with polling on hardware) */
@@ -113,10 +111,9 @@ void gc_poll(u32 chan)
 
     type = types[0];
     confirmed = !(type & 0x80) && (type & 0x18000000u) == 0x08000000u;
-    mask = confirmed ? 0x88u : 0;                    /* EN0 + VBCPY0 */
+    mask = confirmed ? 0x88u : 0; /* EN0 + VBCPY0 */
     poll = R32(SI_POLL) & ~0xFFu;
-    if (!(poll & 0xFF00u))
-        poll |= 0x0100u;
+    if (!(poll & 0xFF00u)) poll |= 0x0100u;
     R32(SI_POLL) = poll | mask;
     /* si:: rewrites SIPOLL from its shadow on every retrace */
     R32(SI_SHADOW) = (R32(SI_SHADOW) & ~0xFFu) | mask;
@@ -154,11 +151,9 @@ void gc_poll(u32 chan)
 
 static inline s16 stick(u32 raw)
 {
-    s32 v = ((s32)(raw & 0xFF) - 128) * 3;       /* pad ~+-100 -> ~+-300 */
-    if (v > 308)
-        v = 308;
-    if (v < -308)
-        v = -308;
+    s32 v = ((s32)(raw & 0xFF) - 128) * 3; /* pad ~+-100 -> ~+-300 */
+    if (v > 308) v = 308;
+    if (v < -308) v = -308;
     return (s16)v;
 }
 
@@ -174,8 +169,8 @@ static __attribute__((noinline)) u32 cc_buttons(u32 h, u32 l)
     if (h & 0x04000000u) b |= CL_X;
     if (h & 0x08000000u) b |= CL_Y;
     if (h & 0x10000000u) b |= CL_HOME;
-    if ((h & 0x00400000u) || ((l >> 8) & 0xFF) >= 0xA0) b |= CL_MINUS;  /* L (click or deep press) */
-    if ((h & 0x00200000u) || (l & 0xFF) >= 0xA0)        b |= CL_PLUS;   /* R */
+    if ((h & 0x00400000u) || ((l >> 8) & 0xFF) >= 0xA0) b |= CL_MINUS; /* L (click or deep press) */
+    if ((h & 0x00200000u) || (l & 0xFF) >= 0xA0) b |= CL_PLUS;         /* R */
     if (h & 0x00080000u) b |= CL_UP;
     if (h & 0x00040000u) b |= CL_DOWN;
     if (h & 0x00020000u) b |= CL_RIGHT;
@@ -186,15 +181,15 @@ static __attribute__((noinline)) u32 cc_buttons(u32 h, u32 l)
 static __attribute__((noinline)) void fill_cc(u8 *s, u32 h, u32 l, u32 b)
 {
     *(u16 *)(s + 0x2A) = (u16)b;
-    *(s16 *)(s + 0x2C) = stick(h >> 8);      /* control stick x */
-    *(s16 *)(s + 0x2E) = stick(h);           /* control stick y */
-    *(s16 *)(s + 0x30) = stick(l >> 24);     /* C-stick x */
-    *(s16 *)(s + 0x32) = stick(l >> 16);     /* C-stick y */
-    s[0x34] = 0;                             /* analog L / R: unused */
+    *(s16 *)(s + 0x2C) = stick(h >> 8);  /* control stick x */
+    *(s16 *)(s + 0x2E) = stick(h);       /* control stick y */
+    *(s16 *)(s + 0x30) = stick(l >> 24); /* C-stick x */
+    *(s16 *)(s + 0x32) = stick(l >> 16); /* C-stick y */
+    s[0x34] = 0;                         /* analog L / R: unused */
     s[0x35] = 0;
-    s[0x28] = 2;                             /* extension: Classic Controller */
-    s[0x29] = 0;                             /* no error */
-    s[S_FMT] = 8;                            /* format: classic + accel + pointer */
+    s[0x28] = 2;  /* extension: Classic Controller */
+    s[0x29] = 0;  /* no error */
+    s[S_FMT] = 8; /* format: classic + accel + pointer */
 }
 
 /* KPAD's sample ring (WPAD samples) in the per-channel KPAD block k:
@@ -207,25 +202,25 @@ static __attribute__((noinline)) void fill_cc(u8 *s, u32 h, u32 l, u32 b)
  *             up; the count is used up completely.  build.py passes these. */
 #ifdef SDK2009
 #ifndef K_IDX
-#define K_IDX   0x13A
+#define K_IDX 0x13A
 #endif
 #ifndef K_CNT
-#define K_CNT   0x13B
+#define K_CNT 0x13B
 #endif
 #ifndef K_FRESH
-#define K_FRESH 1                               /* count when nothing new is queued */
+#define K_FRESH 1 /* count when nothing new is queued */
 #endif
 #ifndef K_RING
-#define K_RING  0x13C
+#define K_RING 0x13C
 #endif
 #ifndef K_EXTP
-#define K_EXTP  0x4BC
+#define K_EXTP 0x4BC
 #endif
 #ifndef K_EXTN
-#define K_EXTN  0x4C0
+#define K_EXTN 0x4C0
 #endif
 #ifndef K_SLOT
-#define K_SLOT  0x38
+#define K_SLOT 0x38
 #endif
 static inline u32 ring_len(u8 *k)
 {
@@ -233,8 +228,7 @@ static inline u32 ring_len(u8 *k)
 }
 static inline u8 *ring_slot(u8 *k, u32 i)
 {
-    if (i < 16)
-        return k + K_RING + i * K_SLOT;
+    if (i < 16) return k + K_RING + i * K_SLOT;
     return *(u8 *volatile *)(k + K_EXTP) + (i - 16) * K_SLOT;
 }
 #else
@@ -259,7 +253,7 @@ static __attribute__((noinline)) void put_sample(u8 *k, u32 idx, u32 h, u32 l, u
     u32 i;
 
 #if K_SLOT % 4
-    for (i = 0; i < K_SLOT / 2; i++)            /* 0x42-byte slots are only 2-aligned */
+    for (i = 0; i < K_SLOT / 2; i++) /* 0x42-byte slots are only 2-aligned */
         ((volatile u16 *)s)[i] = 0;
 #else
     for (i = 0; i < K_SLOT / 4; i++)
@@ -272,8 +266,7 @@ void gc_sample(u8 *k, u32 chan)
 {
     u32 h, l, b, i, idx, cnt, len;
 
-    if (chan || !gc_in(&h, &l))
-        return;
+    if (chan || !gc_in(&h, &l)) return;
 
     b = cc_buttons(h, l);
     len = ring_len(k);
@@ -282,8 +275,7 @@ void gc_sample(u8 *k, u32 chan)
     if (cnt <= K_FRESH) {
         /* nothing queued: no Wii Remote (0xFD), a bare one with nothing yet, or ours */
         u8 dev = k[0x5C];
-        if (!(dev == 0 || dev == 0xFD || ST->ours))
-            return;
+        if (!(dev == 0 || dev == 0xFD || ST->ours)) return;
         /* two samples: older with last frame's buttons, newer with this frame's */
         put_sample(k, idx, h, l, ST->prev_btn);
         put_sample(k, idx + 1, h, l, b);
@@ -298,12 +290,10 @@ void gc_sample(u8 *k, u32 chan)
      * a real Nunchuk or Classic Controller is left alone */
     ST->ours = 0;
     ST->prev_btn = b;
-    if (cnt > len)
-        cnt = len;
+    if (cnt > len) cnt = len;
     for (i = 0; i < cnt; i++) {
         u8 *s = ring_slot(k, (idx + 2 * len - cnt + i) % len);
-        if (s[0x28] == 0 || s[0x28] == 0xFD)
-            fill_cc(s, h, l, b);
+        if (s[0x28] == 0 || s[0x28] == 0xFD) fill_cc(s, h, l, b);
     }
 }
 
@@ -315,14 +305,11 @@ u32 gc_probe(u32 chan, u32 *type)
     u32 t;
     s32 status;
 
-    if (chan || !gc_in(&h, &l))
-        return 0;
+    if (chan || !gc_in(&h, &l)) return 0;
     blk = *(u8 **)(WPAD_TBL + chan * 4);
     t = blk[WPAD_TYPE];
     status = *(s32 *)(blk + WPAD_STATUS);
-    if (status != -1 && (t == 1 || t == 2))
-        return 0;                       /* a real Nunchuk / Classic Controller wins */
-    if (type)
-        *type = 2;
+    if (status != -1 && (t == 1 || t == 2)) return 0; /* a real Nunchuk / Classic Controller wins */
+    if (type) *type = 2;
     return 1;
 }

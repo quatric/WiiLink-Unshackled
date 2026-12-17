@@ -5,17 +5,17 @@
 #include <stdint.h>
 
 /* A TMD with an RSA-2048 signature (every channel's): its fields start at 0x140. */
-#define TMD_TID 0x18C
+#define TMD_TID   0x18C
 #define TMD_NCONT 0x1DE
-#define TMD_RECS 0x1E4
-#define TMD_REC 0x24
+#define TMD_RECS  0x1E4
+#define TMD_REC   0x24
 
 typedef struct {
     uint32_t cid;
     uint16_t index, type;
     uint64_t size;
     uint8_t sha1[20];
-    int pos;                            /* record number */
+    int pos; /* record number */
 } tmd_rec_t;
 
 bool tmd_valid(const uint8_t *tmd, uint32_t n);
