@@ -31,6 +31,7 @@ Patches:
 
 JPN/EUR behaviour is unchanged.
 """
+
 import hashlib
 import struct
 import sys
@@ -43,19 +44,22 @@ PATCHES = [
     (0x8000D6F0, [0x40820008], [0x48000008], "init: don't hide clock on US"),
     (0x8000EFA4, [0x418204F8], [0x60000000], "state A: show clock on US"),
     (0x8000F6E0, [0x4182000C], [0x60000000], "state B: show clock on US"),
-    (0x8003B9D8,
-     [0x880D95F6, 0x28000006, 0x41810124, 0x3C60801A, 0x5400103A,
-      0x3863C490, 0x7C63002E, 0x7C6903A6, 0x4E800420],
-     [0x800D95FC,  # lwz   r0,-0x6A04(r13)   region
-      0x2C000001,  # cmpwi r0,1               USA?
-      0x41820048,  # beq   0x8003BA28         -> 12-hour a.m./p.m. formatter
-      0x880D95F6,  # lbz   r0,-0x6A0A(r13)   language
-      0x5400103A,  # slwi  r0,r0,2
-      0x387E02C0,  # addi  r3,r30,0x2C0      jump table 0x8019C490 (r30 = 0x8019C1D0)
-      0x7C63002E,  # lwzx  r3,r3,r0
-      0x7C6903A6,  # mtctr r3
-      0x4E800420], # bctr
-     "US: always use 12-hour formatter"),
+    (
+        0x8003B9D8,
+        [0x880D95F6, 0x28000006, 0x41810124, 0x3C60801A, 0x5400103A, 0x3863C490, 0x7C63002E, 0x7C6903A6, 0x4E800420],
+        [
+            0x800D95FC,  # lwz   r0,-0x6A04(r13)   region
+            0x2C000001,  # cmpwi r0,1               USA?
+            0x41820048,  # beq   0x8003BA28         -> 12-hour a.m./p.m. formatter
+            0x880D95F6,  # lbz   r0,-0x6A0A(r13)   language
+            0x5400103A,  # slwi  r0,r0,2
+            0x387E02C0,  # addi  r3,r30,0x2C0      jump table 0x8019C490 (r30 = 0x8019C1D0)
+            0x7C63002E,  # lwzx  r3,r3,r0
+            0x7C6903A6,  # mtctr r3
+            0x4E800420,
+        ],  # bctr
+        "US: always use 12-hour formatter",
+    ),
 ]
 
 
@@ -71,13 +75,13 @@ def main():
         sys.exit(f"unexpected DOL size {len(data)}; this patch targets the 1,926,048-byte HAFE DOL")
     for addr, old, new, desc in PATCHES:
         off = addr_to_off(addr)
-        cur = list(struct.unpack(f">{len(old)}I", data[off:off + 4 * len(old)]))
+        cur = list(struct.unpack(f">{len(old)}I", data[off : off + 4 * len(old)]))
         if cur == new:
             print(f"  {addr:08X} already patched  ({desc})")
             continue
         if cur != old:
             sys.exit(f"  {addr:08X} original bytes mismatch: {[hex(w) for w in cur]}")
-        data[off:off + 4 * len(new)] = struct.pack(f">{len(new)}I", *new)
+        data[off : off + 4 * len(new)] = struct.pack(f">{len(new)}I", *new)
         print(f"  {addr:08X} patched          ({desc})")
     open(sys.argv[2], "wb").write(data)
     print("sha1", hashlib.sha1(data).hexdigest())
