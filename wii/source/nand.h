@@ -18,8 +18,8 @@ bool nand_exists(const char *path);
  * only removed once the new one is complete in /tmp. */
 enum {
     NAND_OK = 0,
-    NAND_UNTOUCHED = -1,                /* failed; `path` is as it was */
-    NAND_DAMAGED = -2,                  /* failed after the old file was removed */
+    NAND_UNTOUCHED = -1, /* failed; `path` is as it was */
+    NAND_DAMAGED = -2,   /* failed after the old file was removed */
 };
 int nand_replace(const char *path, const uint8_t *data, uint32_t n);
 /* What the last failed nand_replace ran into. */

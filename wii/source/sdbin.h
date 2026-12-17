@@ -26,11 +26,11 @@ typedef struct {
 typedef struct {
     char path[256];
     uint64_t size;
-    uint32_t c_off;                     /* Part C */
+    uint32_t c_off; /* Part C */
     uint8_t bk[0x80];
     uint8_t *tmd;
     uint32_t tmd_n;
-    uint32_t e_off;                     /* Part E */
+    uint32_t e_off; /* Part E */
 } sdbin_t;
 
 /* This console's keys (needs HW_AHBPROT off). */

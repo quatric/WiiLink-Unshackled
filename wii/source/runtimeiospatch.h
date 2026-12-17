@@ -30,13 +30,13 @@
 /**
  *Returns true when HW_AHBPROT access can be applied
  */
-#define AHBPROT_DISABLED (*(vu32*)0xcd800064 == 0xFFFFFFFF)
+#define AHBPROT_DISABLED (*(vu32 *)0xcd800064 == 0xFFFFFFFF)
 
 //==============================================================================
 // Error code definitions:
 //==============================================================================
-#define ERROR_AHBPROT       -5
-#define ERROR_PATCH         -7
+#define ERROR_AHBPROT    -5
+#define ERROR_PATCH      -7
 
 //==============================================================================
 // C++ header
@@ -85,7 +85,7 @@ vWii:
 /**
  * This function can be used to keep HW_AHBPROT access when going to reload IOS
  * @param verbose Flag determing whether or not to print messages on-screen
- * @example 
+ * @example
  *      if(AHBPROT_DISABLED) {
  *          s32 ret;
  *          ret = IosPatch_AHBPROT(false);

@@ -11,7 +11,10 @@ static uint32_t db_size;
 static pdb_target_t targets[MAX_TARGETS];
 static int ntargets;
 
-static uint32_t rb32(const uint8_t *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
+static uint32_t rb32(const uint8_t *p)
+{
+    return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
+}
 
 static void str(char *dst, const uint8_t *src, int n)
 {
@@ -22,11 +25,9 @@ static void str(char *dst, const uint8_t *src, int n)
 bool pdb_init(const uint8_t *data, uint32_t size)
 {
     db = data, db_size = size, ntargets = 0;
-    if (size < 0x20 || memcmp(data, "WLUP", 4) || rb32(data + 4) != 1 || rb32(data + 20) != size)
-        return false;
+    if (size < 0x20 || memcmp(data, "WLUP", 4) || rb32(data + 4) != 1 || rb32(data + 20) != size) return false;
     uint32_t n = rb32(data + 8), to = rb32(data + 12), pool = rb32(data + 16);
-    if (n > MAX_TARGETS || to + 0x100 * n > size || pool > size)
-        return false;
+    if (n > MAX_TARGETS || to + 0x100 * n > size || pool > size) return false;
     for (uint32_t i = 0; i < n; i++) {
         const uint8_t *e = data + to + 0x100 * i;
         pdb_target_t *t = &targets[i];
@@ -57,31 +58,34 @@ bool pdb_init(const uint8_t *data, uint32_t size)
             ft->flags = rb32(f + 0x34);
             ft->n = rb32(f + 0x38);
             ft->off = rb32(f + 0x3C) + (rb32(f + 0x38) ? pool : 0);
-            if (ft->off + 12 * ft->n > size)
-                return false;
+            if (ft->off + 12 * ft->n > size) return false;
         }
     }
     ntargets = (int)n;
     return true;
 }
 
-int pdb_count(void) { return ntargets; }
+int pdb_count(void)
+{
+    return ntargets;
+}
 
-const pdb_target_t *pdb_get(int i) { return i >= 0 && i < ntargets ? &targets[i] : NULL; }
+const pdb_target_t *pdb_get(int i)
+{
+    return i >= 0 && i < ntargets ? &targets[i] : NULL;
+}
 
 const pdb_target_t *pdb_find(const uint8_t sha1[20])
 {
     for (int i = 0; i < ntargets; i++)
-        if (!memcmp(targets[i].app_sha1, sha1, 20))
-            return &targets[i];
+        if (!memcmp(targets[i].app_sha1, sha1, 20)) return &targets[i];
     return NULL;
 }
 
 static int pad_index(const pdb_target_t *t)
 {
     for (int i = 0; i < t->nfeat; i++)
-        if (t->feat[i].flags & FEAT_PAD)
-            return i;
+        if (t->feat[i].flags & FEAT_PAD) return i;
     return -1;
 }
 
@@ -91,8 +95,7 @@ uint32_t pdb_effective(const pdb_target_t *t, uint32_t mask)
     bool pad = p >= 0 && (mask >> p & 1);
     uint32_t m = 0;
     for (int i = 0; i < t->nfeat; i++)
-        if ((mask >> i & 1) && (pad || !(t->feat[i].flags & FEAT_NEEDS_PAD)))
-            m |= 1u << i;
+        if ((mask >> i & 1) && (pad || !(t->feat[i].flags & FEAT_NEEDS_PAD))) m |= 1u << i;
     return m;
 }
 
@@ -100,8 +103,7 @@ uint32_t pdb_default_mask(const pdb_target_t *t)
 {
     uint32_t m = 0;
     for (int i = 0; i < t->nfeat; i++)
-        if (t->feat[i].flags & FEAT_DEFAULT)
-            m |= 1u << i;
+        if (t->feat[i].flags & FEAT_DEFAULT) m |= 1u << i;
     return m;
 }
 
@@ -118,8 +120,7 @@ uint8_t *pdb_apply(const pdb_target_t *t, const uint8_t *dol, uint32_t mask, uin
     }
     memcpy(w, dol, t->dol_size);
     for (int i = 0; i < t->nfeat; i++) {
-        if (!(mask >> i & 1))
-            continue;
+        if (!(mask >> i & 1)) continue;
         const pdb_feat_t *f = &t->feat[i];
         for (uint32_t k = 0; k < f->n; k++) {
             const uint8_t *e = db + f->off + 12 * k;

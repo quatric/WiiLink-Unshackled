@@ -10,21 +10,22 @@
 static bool up;
 static char why[96];
 
-const char *nand_why(void) { return why; }
+const char *nand_why(void)
+{
+    return why;
+}
 
 #define WHY(...) snprintf(why, sizeof(why), __VA_ARGS__)
 
 bool nand_init(void)
 {
-    if (!up)
-        up = ISFS_Initialize() >= 0;
+    if (!up) up = ISFS_Initialize() >= 0;
     return up;
 }
 
 void nand_exit(void)
 {
-    if (up)
-        ISFS_Deinitialize();
+    if (up) ISFS_Deinitialize();
     up = false;
 }
 
@@ -32,8 +33,7 @@ uint8_t *nand_read(const char *path, uint32_t *n)
 {
     static fstats st ATTRIBUTE_ALIGN(32);
     s32 fd = ISFS_Open(path, ISFS_OPEN_READ);
-    if (fd < 0)
-        return NULL;
+    if (fd < 0) return NULL;
     if (ISFS_GetFileStats(fd, &st) < 0) {
         ISFS_Close(fd);
         return NULL;
@@ -51,16 +51,14 @@ uint8_t *nand_read(const char *path, uint32_t *n)
         }
     }
     ISFS_Close(fd);
-    if (b)
-        *n = size;
+    if (b) *n = size;
     return b;
 }
 
 bool nand_exists(const char *path)
 {
     s32 fd = ISFS_Open(path, ISFS_OPEN_READ);
-    if (fd < 0)
-        return false;
+    if (fd < 0) return false;
     ISFS_Close(fd);
     return true;
 }
@@ -86,8 +84,7 @@ static bool write_new(const char *path, const uint8_t *data, uint32_t n, u8 attr
         memcpy(bounce, data + done, c);
         s32 w = ISFS_Write(fd, bounce, c);
         ok = w == (s32)c;
-        if (!ok)
-            WHY("writing %s: error %d", path, (int)w);
+        if (!ok) WHY("writing %s: error %d", path, (int)w);
         done += c;
     }
     free(bounce);
@@ -97,8 +94,7 @@ static bool write_new(const char *path, const uint8_t *data, uint32_t n, u8 attr
     } else if (!ok) {
         ISFS_Close(fd);
     }
-    if (!ok)
-        ISFS_Delete(path);
+    if (!ok) ISFS_Delete(path);
     return ok;
 }
 
@@ -120,21 +116,18 @@ int nand_replace(const char *path, const uint8_t *data, uint32_t n)
     u16 group = 0;
     u8 attr = 0, op = 3, gp = 3, xp = 1;
     bool exists = ISFS_GetAttr(path, &owner, &group, &attr, &op, &gp, &xp) >= 0;
-    if (!exists) {                      /* a new file: the folder's owner */
+    if (!exists) { /* a new file: the folder's owner */
         char dir[128];
         snprintf(dir, sizeof(dir), "%s", path);
         char *slash = strrchr(dir, '/');
-        if (!slash)
-            return NAND_UNTOUCHED;
+        if (!slash) return NAND_UNTOUCHED;
         *slash = 0;
-        if (ISFS_GetAttr(dir, &owner, &group, &attr, &op, &gp, &xp) < 0)
-            return NAND_UNTOUCHED;
+        if (ISFS_GetAttr(dir, &owner, &group, &attr, &op, &gp, &xp) < 0) return NAND_UNTOUCHED;
         attr = 0, op = 3, gp = 3, xp = 1;
     }
     why[0] = 0;
     if (!write_new(tmp, data, n, attr, op, gp, xp) || !same_as(tmp, data, n)) {
-        if (!why[0])
-            WHY("%s reads back wrong", tmp);
+        if (!why[0]) WHY("%s reads back wrong", tmp);
         ISFS_Delete(tmp);
         return NAND_UNTOUCHED;
     }
@@ -147,15 +140,12 @@ int nand_replace(const char *path, const uint8_t *data, uint32_t n)
     bool ok;
     if (ISFS_Rename(tmp, path) >= 0) {
         ok = same_as(path, data, n);
-        if (!ok)
-            WHY("%s reads back wrong", path);
-    } else {                            /* rename refused: write it in place instead */
+        if (!ok) WHY("%s reads back wrong", path);
+    } else { /* rename refused: write it in place instead */
         ok = write_new(path, data, n, attr, op, gp, xp) && same_as(path, data, n);
-        if (!ok && !why[0])
-            WHY("%s reads back wrong", path);
+        if (!ok && !why[0]) WHY("%s reads back wrong", path);
         ISFS_Delete(tmp);
     }
-    if (ok)
-        ISFS_SetAttr(path, owner, group, attr, op, gp, xp);
+    if (ok) ISFS_SetAttr(path, owner, group, attr, op, gp, xp);
     return ok ? NAND_OK : NAND_DAMAGED;
 }

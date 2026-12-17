@@ -5,20 +5,16 @@
 
 int lz_type(const uint8_t *d, size_t n)
 {
-    if (n < 8 || (d[0] != 0x10 && d[0] != 0x11))
-        return 0;
-    if (d[0] == 0 && d[1] == 0 && d[2] == 1 && d[3] == 0)
-        return 0;
+    if (n < 8 || (d[0] != 0x10 && d[0] != 0x11)) return 0;
+    if (d[0] == 0 && d[1] == 0 && d[2] == 1 && d[3] == 0) return 0;
     return d[0];
 }
 
 uint32_t lz_size(const uint8_t *d, size_t n)
 {
-    if (!lz_type(d, n))
-        return 0;
+    if (!lz_type(d, n)) return 0;
     uint32_t s = d[1] | d[2] << 8 | (uint32_t)d[3] << 16;
-    if (s == 0)
-        s = d[4] | d[5] << 8 | (uint32_t)d[6] << 16 | (uint32_t)d[7] << 24;
+    if (s == 0) s = d[4] | d[5] << 8 | (uint32_t)d[6] << 16 | (uint32_t)d[7] << 24;
     return s;
 }
 
@@ -26,38 +22,31 @@ int lz_decompress(const uint8_t *d, size_t n, uint8_t *out, uint32_t out_n)
 {
     int t = lz_type(d, n);
     size_t p = 4;
-    if (!t)
-        return 0;
-    if (!(d[1] | d[2] | d[3]))
-        p = 8;
+    if (!t) return 0;
+    if (!(d[1] | d[2] | d[3])) p = 8;
     uint32_t o = 0;
     while (o < out_n) {
-        if (p >= n)
-            return 0;
+        if (p >= n) return 0;
         uint8_t f = d[p++];
         for (int b = 0; b < 8 && o < out_n; b++, f <<= 1) {
             if (!(f & 0x80)) {
-                if (p >= n)
-                    return 0;
+                if (p >= n) return 0;
                 out[o++] = d[p++];
                 continue;
             }
-            if (p + 1 >= n)
-                return 0;
+            if (p + 1 >= n) return 0;
             uint32_t a = d[p], len, disp;
             if (t == 0x10) {
                 len = (a >> 4) + 3;
                 disp = ((a & 15) << 8 | d[p + 1]) + 1;
                 p += 2;
             } else if (a >> 4 == 0) {
-                if (p + 2 >= n)
-                    return 0;
+                if (p + 2 >= n) return 0;
                 len = ((a & 15) << 4 | d[p + 1] >> 4) + 0x11;
                 disp = ((d[p + 1] & 15) << 8 | d[p + 2]) + 1;
                 p += 3;
             } else if (a >> 4 == 1) {
-                if (p + 3 >= n)
-                    return 0;
+                if (p + 3 >= n) return 0;
                 len = ((a & 15) << 12 | d[p + 1] << 4 | d[p + 2] >> 4) + 0x111;
                 disp = ((d[p + 2] & 15) << 8 | d[p + 3]) + 1;
                 p += 4;
@@ -66,8 +55,7 @@ int lz_decompress(const uint8_t *d, size_t n, uint8_t *out, uint32_t out_n)
                 disp = ((a & 15) << 8 | d[p + 1]) + 1;
                 p += 2;
             }
-            if (disp > o || len > out_n - o)
-                return 0;
+            if (disp > o || len > out_n - o) return 0;
             for (; len; len--, o++)
                 out[o] = out[o - disp];
         }
@@ -77,11 +65,14 @@ int lz_decompress(const uint8_t *d, size_t n, uint8_t *out, uint32_t out_n)
 
 /* ---------------------------------------------------------------- packing */
 
-#define WIN 4096
+#define WIN   4096
 #define HBITS 15
-#define CHAIN 96                        /* candidates tried per position: speed vs size */
+#define CHAIN 96 /* candidates tried per position: speed vs size */
 
-static uint32_t hash3(const uint8_t *p) { return ((p[0] << 16 | p[1] << 8 | p[2]) * 2654435761u) >> (32 - HBITS); }
+static uint32_t hash3(const uint8_t *p)
+{
+    return ((p[0] << 16 | p[1] << 8 | p[2]) * 2654435761u) >> (32 - HBITS);
+}
 
 uint8_t *lz_compress(int type, const uint8_t *in, uint32_t n, uint32_t *out_n,
                      void (*progress)(void *ctx, uint32_t done, uint32_t total), void *ctx)
@@ -103,7 +94,8 @@ uint8_t *lz_compress(int type, const uint8_t *in, uint32_t n, uint32_t *out_n,
         out[o++] = (uint8_t)n, out[o++] = (uint8_t)(n >> 8), out[o++] = (uint8_t)(n >> 16);
     } else {
         out[o++] = 0, out[o++] = 0, out[o++] = 0;
-        out[o++] = (uint8_t)n, out[o++] = (uint8_t)(n >> 8), out[o++] = (uint8_t)(n >> 16), out[o++] = (uint8_t)(n >> 24);
+        out[o++] = (uint8_t)n, out[o++] = (uint8_t)(n >> 8), out[o++] = (uint8_t)(n >> 16),
+        out[o++] = (uint8_t)(n >> 24);
     }
     uint32_t i = 0, next_report = 0;
     size_t flag_at = 0;
@@ -130,13 +122,11 @@ uint8_t *lz_compress(int type, const uint8_t *in, uint32_t n, uint32_t *out_n,
                         l++;
                     if (l > best) {
                         best = l, best_d = i - (uint32_t)c;
-                        if (l == lim)
-                            break;
+                        if (l == lim) break;
                     }
                 }
                 int32_t pc = prev[c % WIN];
-                if (pc >= c)
-                    break;
+                if (pc >= c) break;
                 c = pc;
             }
         }
@@ -179,8 +169,7 @@ uint8_t *lz_compress(int type, const uint8_t *in, uint32_t n, uint32_t *out_n,
     while (o % 4)
         out[o++] = 0;
     free(head), free(prev);
-    if (progress)
-        progress(ctx, n, n);
+    if (progress) progress(ctx, n, n);
     *out_n = (uint32_t)o;
     return out;
 }

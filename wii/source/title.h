@@ -13,12 +13,12 @@ enum { ST_CLEAN, ST_PATCHED };
 
 typedef struct {
     uint64_t tid;
-    bool on_sd;                         /* a content.bin on the SD card, not the NAND */
+    bool on_sd; /* a content.bin on the SD card, not the NAND */
     char sdpath[128];
     const pdb_target_t *t;
-    int state;                          /* ST_CLEAN: WiiLink's content 1 is installed */
-    uint32_t mask;                      /* ST_PATCHED: the features it was patched with (from the backup) */
-    char backup[128];                   /* its backup folder */
+    int state;        /* ST_CLEAN: WiiLink's content 1 is installed */
+    uint32_t mask;    /* ST_PATCHED: the features it was patched with (from the backup) */
+    char backup[128]; /* its backup folder */
 } title_t;
 
 /* Progress and messages while working. */

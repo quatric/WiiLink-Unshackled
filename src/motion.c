@@ -20,18 +20,18 @@ typedef signed char s8;
 typedef unsigned char u8;
 
 struct mst {
-    float px[4], py[4];     /* stick pointer position per channel */
-    float ix[4], iy[4];     /* last real IR position per channel */
-    float accel[4];         /* pointer speed multiplier, grows while the stick is held at full tilt */
-    float lim_x, lim_y;     /* pointer range (KPAD pos units) that reaches the screen edges */
-    u32 rep_tb[4];          /* when the held buttons repeat next */
-    u8 stick[4];            /* 1: the sticks are in control, 0: the Wii Remote's IR */
+    float px[4], py[4]; /* stick pointer position per channel */
+    float ix[4], iy[4]; /* last real IR position per channel */
+    float accel[4];     /* pointer speed multiplier, grows while the stick is held at full tilt */
+    float lim_x, lim_y; /* pointer range (KPAD pos units) that reaches the screen edges */
+    u32 rep_tb[4];      /* when the held buttons repeat next */
+    u8 stick[4];        /* 1: the sticks are in control, 0: the Wii Remote's IR */
     u8 inited;
-    float vx[4], vy[4];     /* stick pointer movement this read (POINTER_VEC) */
-    u8 tick[4];             /* idle wobble phase (POINTER_VEC) */
-    u8 rep_act[4];          /* this read: 0 nothing, 1 let go, 2 press again (REPEAT_MASK) */
+    float vx[4], vy[4]; /* stick pointer movement this read (POINTER_VEC) */
+    u8 tick[4];         /* idle wobble phase (POINTER_VEC) */
+    u8 rep_act[4];      /* this read: 0 nothing, 1 let go, 2 press again (REPEAT_MASK) */
 };
-#define MST ((volatile struct mst *)(STATE + 0x40))         /* 0x40-0x100 */
+#define MST         ((volatile struct mst *)(STATE + 0x40)) /* 0x40-0x100 */
 
 #define K_F(k, off) (*(volatile float *)((k) + (off)))
 
@@ -54,16 +54,14 @@ struct mst {
 #define LIM_Y_43 0.75f
 #endif
 
-#define SPEED     0.033f    /* pos units per frame at full tilt, before acceleration */
-#define ACCEL_MAX 4.0f      /* after ~2/3 s at full tilt the pointer moves this much faster */
-#define ACCEL_UP  0.075f    /* per frame */
+#define SPEED     0.033f /* pos units per frame at full tilt, before acceleration */
+#define ACCEL_MAX 4.0f   /* after ~2/3 s at full tilt the pointer moves this much faster */
+#define ACCEL_UP  0.075f /* per frame */
 
 static inline float clampf(float v, float lim)
 {
-    if (v > lim)
-        return lim;
-    if (v < -lim)
-        return -lim;
+    if (v > lim) return lim;
+    if (v < -lim) return -lim;
     return v;
 }
 
@@ -74,10 +72,8 @@ static inline float absf(float v)
 
 static inline float dead(float v, float dz)
 {
-    if (v > dz)
-        return (v - dz) / (1.0f - dz);
-    if (v < -dz)
-        return (v + dz) / (1.0f - dz);
+    if (v > dz) return (v - dz) / (1.0f - dz);
+    if (v < -dz) return (v + dz) / (1.0f - dz);
     return 0.0f;
 }
 
@@ -102,22 +98,19 @@ static int aspect_wide(void)
 
     for (a = 0x80004000u; a < 0x81800000u; a += 32) {
         u32 n, i;
-        if (*(volatile u32 *)a != 0x53437630u)          /* "SCv0" */
+        if (*(volatile u32 *)a != 0x53437630u) /* "SCv0" */
             continue;
         n = *(volatile unsigned short *)(a + 4);
-        if (n == 0 || n > 0x400)
-            continue;
+        if (n == 0 || n > 0x400) continue;
         for (i = 0; i < n; i++) {
             u32 o = *(volatile unsigned short *)(a + 6 + 2 * i), j;
             volatile u8 *it = (volatile u8 *)(a + o);
-            if (o < 6 || o >= 0x4000)
-                break;
-            if ((it[0] & 31) != 5)                      /* name length 6 */
+            if (o < 6 || o >= 0x4000) break;
+            if ((it[0] & 31) != 5) /* name length 6 */
                 continue;
             for (j = 0; j < 6 && it[1 + j] == (u8)ar[j]; j++)
                 ;
-            if (j == 6)
-                return it[7] != 0;
+            if (j == 6) return it[7] != 0;
         }
     }
     return -1;
@@ -168,13 +161,11 @@ void cc_motion(u8 *k, u32 chan, u32 first)
     float lx, ly, rx, ry, r2, px, py, mag, step;
     int moved;
 
-    if (chan > 3)
-        return;
+    if (chan > 3) return;
 #ifdef REPEAT_MASK
     repeat(k, chan, first);
 #endif
-    if (k[0x5C] != 2 || (s8)k[0x5D] != 0)
-        return;
+    if (k[0x5C] != 2 || (s8)k[0x5D] != 0) return;
     if (!MST->inited) {
         int wide = aspect_wide();
         MST->inited = 1;
@@ -187,15 +178,13 @@ void cc_motion(u8 *k, u32 chan, u32 first)
     rx = clampf(K_F(k, 0x74), 1.0f);
     ry = clampf(K_F(k, 0x78), 1.0f);
     r2 = rx * rx + ry * ry;
-    if (r2 < 0.35f * 0.35f)
-        r2 = 0.0f;
+    if (r2 < 0.35f * 0.35f) r2 = 0.0f;
 
     /* whichever moved last is in control: the sticks, or the Wii Remote's IR.
      * ix/iy anchor the IR position while the sticks move (or while IR is in
      * control); the IR takes back over once it drifts well away from there. */
     moved = lx != 0.0f || ly != 0.0f || r2 != 0.0f;
-    if (moved)
-        MST->stick[chan] = 1;
+    if (moved) MST->stick[chan] = 1;
     if ((s8)k[0x5E] > 0) {
         float dx = K_F(k, 0x20) - MST->ix[chan], dy = K_F(k, 0x24) - MST->iy[chan];
         if (moved || !MST->stick[chan]) {
@@ -221,8 +210,7 @@ void cc_motion(u8 *k, u32 chan, u32 first)
         mag = absf(lx) > absf(ly) ? absf(lx) : absf(ly);
         if (mag > 0.9f) {
             MST->accel[chan] += ACCEL_UP;
-            if (MST->accel[chan] > ACCEL_MAX)
-                MST->accel[chan] = ACCEL_MAX;
+            if (MST->accel[chan] > ACCEL_MAX) MST->accel[chan] = ACCEL_MAX;
         } else {
             MST->accel[chan] = 1.0f;
         }
@@ -246,8 +234,7 @@ void cc_motion(u8 *k, u32 chan, u32 first)
      * wobbles by an invisible 0.0005 each read. */
     {
         float vx = MST->vx[chan], vy = MST->vy[chan], v2;
-        if (first && vx == 0.0f && vy == 0.0f)
-            MST->tick[chan] ^= 1;
+        if (first && vx == 0.0f && vy == 0.0f) MST->tick[chan] ^= 1;
         if (vx == 0.0f && vy == 0.0f) {
             vx = MST->tick[chan] ? 0.0005f : -0.0005f;
             K_F(k, 0x20) = px + (MST->tick[chan] ? 0.0005f : 0.0f);
@@ -258,9 +245,8 @@ void cc_motion(u8 *k, u32 chan, u32 first)
         K_F(k, 0x30) = v2 * rsqrt(v2);
     }
 #endif
-    k[0x5E] = 2;                        /* pointer valid */
-    if (K_F(k, 0x48) < 0.5f)
-        K_F(k, 0x48) = 1.5f;            /* plausible pointer distance (m) */
+    k[0x5E] = 2;                                  /* pointer valid */
+    if (K_F(k, 0x48) < 0.5f) K_F(k, 0x48) = 1.5f; /* plausible pointer distance (m) */
 
     /* twist: horizon = (cos t, sin t) with t the right stick's angle from
      * straight up, clockwise -> (ry, -rx) / |r|; centred = level */
