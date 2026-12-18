@@ -229,6 +229,9 @@ static void channel_menu(title_t *tt, const sd_keys_t *keys)
 
 /* ---------------------------------------------------------------- start */
 
+/* Crash reports go here, only if the user presses A after a crash */
+#define CRASH_DSN "https://7c32d492d8dc2494c2a525590624466a@o107347.ingest.us.sentry.io/4512624664641536"
+
 int main(int argc, char **argv)
 {
     video_init();
@@ -246,6 +249,9 @@ int main(int argc, char **argv)
     if (!fatInitDefault()) fail_exit("No SD card: it is needed for the backups.");
 
     WIIUPDATE_SetAppPath(argc > 0 ? argv[0] : NULL);
+    /* after a crash, ask whether to send the report; nothing is sent unless A is pressed */
+    WIIUPDATE_CrashInit("WiiLink-Unshackled", VERSION, CRASH_DSN, NULL);
+    WIIUPDATE_CrashConsole(buttons_down);
     if (WIIUPDATE_CheckConsole("quatric", "WiiLink-Unshackled", VERSION, buttons_down) == WIIUPDATE_UPDATED) {
         nand_exit();
         fatUnmount("sd:/");
